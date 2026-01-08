@@ -1,0 +1,40 @@
+trigger:
+- main
+
+pool:
+  vmImage: 'windows-latest'
+
+steps:
+# Step 1: Install Visual Studio 2022 Build Tools (if not pre-installed)
+- task: PowerShell@2
+  displayName: 'Install Visual Studio 2022 Build Tools'
+  inputs:
+    targetType: 'inline'
+    script: |
+      $vsInstaller = "C:\Temp\vs_buildtools.exe"
+      Invoke-WebRequest -Uri "https://aka.ms/vs/17/release/vs_BuildTools.exe" -OutFile $vsInstaller
+      Start-Process -FilePath $vsInstaller -ArgumentList `
+        '--quiet', `
+        '--wait', `
+        '--norestart', `
+        '--add', 'Microsoft.VisualStudio.Workload.VCTools' `
+        -Wait
+      Write-Host "Visual Studio Build Tools installation complete."
+
+# Step 2: Setup environment using vcvarsall.bat
+- powershell: |
+    Write-Host "Setting up Visual Studio environment..."
+    $vcvarsall = "C:\Program Files\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvarsall.bat"
+    if (Test-Path $vcvarsall) {
+        & $vcvarsall x64
+        Write-Host "Environment ready."
+    } else {
+        Write-Error "vcvarsall.bat not found!"
+    }
+  displayName: 'Setup VC++ Build Environment'
+
+# Step 3: Verify nmake installation
+- powershell: |
+    Write-Host "Checking nmake version..."
+    nmake /?
+  displayName: 'Check nmake version'
