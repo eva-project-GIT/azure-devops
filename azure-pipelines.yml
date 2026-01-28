@@ -1,15 +1,13 @@
 trigger: none
 
 parameters:
+
 - name: environment
   type: string
   default: dev
 
-- name: branch
-  type: string
-  default: Dev
-
 stages:
 - template: templates/authorize.yml
   parameters:
+    agentPool: Builder
     environment: ${{ parameters.environment }}
