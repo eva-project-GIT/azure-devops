@@ -61,7 +61,7 @@ stages:
       displayName: "Upload Gitleaks HTML Report"
       condition: always()
       inputs:
-        pathToPublish: ${{ parameters.sourcePath }}/scan_report.html
+        pathToPublish: $(Pipeline.Workspace)/${{ parameters.sourcePath }}/scan_report.html
         artifactName: gitleaks-report
 
     # Validate Secrets
