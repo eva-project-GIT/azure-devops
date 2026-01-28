@@ -4,7 +4,7 @@ parameters:
 
 - name: environment
   type: string
-  default: main
+  default: dev
 - name: sourceBranch
   type: string
 
