@@ -37,8 +37,8 @@ stages:
         set -x
 
         echo "================= GITLEAKS DEBUG MODE ================="
-        echo "Working directory: $(Build.SourcesDirectory)/${{ parameters.sourcePath }}"
-        cd "$(Build.SourcesDirectory)/${{ parameters.sourcePath }}"
+        echo "Working directory: $(Pipeline.Workspace)/${{ parameters.sourcePath }}"
+        cd "$(Pipeline.Workspace)/${{ parameters.sourcePath }}"
 
 
         echo "Running Gitleaks Scan via API..."
@@ -69,7 +69,7 @@ stages:
         set -euo pipefail
         set -x
 
-        cd "$(Build.SourcesDirectory)/${{ parameters.sourcePath }}"
+        cd "$(Pipeline.Workspace)/${{ parameters.sourcePath }}"
 
         if [ ! -f scan_report.html ]; then
           echo "##vso[task.logissue type=error]scan_report.html not found. Scan failed."
