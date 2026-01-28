@@ -1,6 +1,18 @@
 {
-  "dev": ["Santhosh291903", "admin"],
-  "prod": ["admin", "securitylead"],
-  "pre-prod": ["admin", "releaselead"],
-  "ProjDev": ["Santhosh291903", "dev2", "dev3"]
+  "main": {
+    "allowedUsers": ["Santhosh291903", "admin"],
+    "server_version": "1.0.3"
+  },
+  "prod": {
+    "allowedUsers": ["Santhosh291903", "admin"],
+    "server_version": "1.0.3"
+  },
+  "pre-prod": {
+    "allowedUsers": ["Santhosh291903", "admin"],
+    "server_version": "1.0.3"
+  },
+  "ProjDev": {
+    "allowedUsers": ["Santhosh291903", "admin"],
+    "server_version": "1.0.3"
+  }
 }
