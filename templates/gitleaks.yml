@@ -7,6 +7,8 @@ parameters:
   type: string
 - name: scanName
   type: string
+- name: sourceRepo
+  type: string
 - name: sourcePath
   type: string
 
@@ -20,11 +22,23 @@ stages:
       name: ${{ parameters.agentPool }}
     steps:
 
+    # Checkout pipeline repository
+    - checkout: self
+      displayName: "Checkout Pipeline Repo"
+
+    # Checkout React repository
+    - checkout: ${{ parameters.sourceRepo }}
+      path: ${{ parameters.sourcePath }}
+      displayName: "Checkout React Source Code"
+
+    # Call Gitleaks API
     - script: |
         set -euo pipefail
         set -x
 
         echo "================= GITLEAKS DEBUG MODE ================="
+        echo "Working directory: ${{ parameters.sourcePath }}"
+        cd "${{ parameters.sourcePath }}"
 
         echo "Running Gitleaks Scan via API..."
         curl -v -X POST https://gitleaks.kishorsanthosh.info/scan \
@@ -39,9 +53,9 @@ stages:
 
         echo "Gitleaks HTML report saved: scan_report.html"
         echo "======================================================="
-
       displayName: "Call Gitleaks API"
 
+    # Upload HTML Report
     - task: PublishBuildArtifacts@1
       displayName: "Upload Gitleaks HTML Report"
       condition: always()
@@ -49,9 +63,12 @@ stages:
         pathToPublish: ${{ parameters.sourcePath }}/scan_report.html
         artifactName: gitleaks-report
 
+    # Validate Secrets
     - script: |
         set -euo pipefail
         set -x
+
+        cd "${{ parameters.sourcePath }}"
 
         if [ ! -f scan_report.html ]; then
           echo "##vso[task.logissue type=error]scan_report.html not found. Scan failed."
