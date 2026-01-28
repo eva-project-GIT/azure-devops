@@ -12,8 +12,6 @@ parameters:
 - name: sourcePath
   type: string
 
-variables:
-- group: pipeline   # Variable group containing BUILD_TOKEN (secret)
 
 stages:
 - stage: SecretsScan
