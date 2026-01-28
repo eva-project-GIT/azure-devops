@@ -1,0 +1,11 @@
+parameters:
+- name: environment
+  type: string
+
+stages:
+- stage: Authorization
+  jobs:
+  - job: Authorize
+    steps:
+    - script: |
+        echo "Authorizing for environment: ${{ parameters.environment }}"
