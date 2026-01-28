@@ -1,0 +1,24 @@
+parameters:
+- name: agentPool
+  type: string
+- name: sourceRepo
+  type: string
+
+stages:
+- stage: SourceCheckout
+  displayName: "01 - Source Code Checkout"
+  dependsOn: Authorization
+  jobs:
+  - job: CheckoutSource
+    pool:
+      name: ${{ parameters.agentPool }}
+    steps:
+
+    # Checkout pipeline repository
+    - checkout: self
+      displayName: "Checkout Pipeline Repo"
+
+    # Checkout React repository from Azure Repos
+    - checkout: ${{ parameters.sourceRepo }}
+      path: source-code
+      displayName: "Checkout React Source Code"
