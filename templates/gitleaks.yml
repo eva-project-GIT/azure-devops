@@ -12,6 +12,9 @@ parameters:
 - name: sourcePath
   type: string
 
+variables:
+- group: gitleaks-secrets
+
 stages:
 - stage: SecretsScan
   displayName: "02 - Secrets Scanning (Gitleaks)"
@@ -21,6 +24,7 @@ stages:
     pool:
       name: ${{ parameters.agentPool }}
     steps:
+
 
     # Checkout pipeline repository
     - checkout: self
@@ -34,7 +38,6 @@ stages:
     # Call Gitleaks API
     - script: |
         set -euo pipefail
-        set -x
 
         echo "================= GITLEAKS DEBUG MODE ================="
         echo "Working directory: $(Pipeline.Workspace)/${{ parameters.sourcePath }}"
