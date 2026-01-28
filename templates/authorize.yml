@@ -3,14 +3,35 @@ parameters:
   type: string
 - name: environment
   type: string
+- name: allowedUsersFile
+  type: string
 
 stages:
 - stage: Authorization
   jobs:
   - job: AuthorizeUser
     pool:
-      name: ${{ parameters.agentPool }}   # 👈 Comes from main YAML
+      name: ${{ parameters.agentPool }}
     steps:
     - script: |
-        echo "Running on pool: ${{ parameters.agentPool }}"
-        echo "Environment: ${{ parameters.environment }}"
+        set -e
+
+        ENV="${{ parameters.environment }}"
+        USER="$(Build.RequestedFor)"
+
+        echo "Environment: $ENV"
+        echo "Triggered By: $USER"
+
+        ALLOWED_USERS=$(jq -r ".\"$ENV\".allowedUsers[]" ${{ parameters.allowedUsersFile }})
+
+        echo "Allowed Users:"
+        echo "$ALLOWED_USERS"
+
+        if echo "$ALLOWED_USERS" | grep -w "$USER" > /dev/null; then
+          echo "Authorization SUCCESS"
+        else
+          echo "Authorization FAILED"
+          echo "##vso[task.logissue type=error]User $USER is not allowed to run pipeline for environment $ENV"
+          exit 1
+        fi
+      displayName: "Validate User Authorization"
