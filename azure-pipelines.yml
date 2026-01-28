@@ -4,7 +4,7 @@ parameters:
 
 - name: environment
   type: string
-  default: dev
+  default: main
 
 stages:
 - template: templates/authorize.yml
