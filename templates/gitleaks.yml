@@ -13,19 +13,19 @@ parameters:
   type: string
 
 variables:
-- group: pipeline 
+- group: pipeline   # Variable group containing BUILD_TOKEN (secret)
 
 stages:
 - stage: SecretsScan
   displayName: "02 - Secrets Scanning (Gitleaks)"
   dependsOn: SourceCheckout
+
   jobs:
   - job: GitleaksScan
     pool:
       name: ${{ parameters.agentPool }}
+
     steps:
-
-
     # Checkout pipeline repository
     - checkout: self
       displayName: "Checkout Pipeline Repo"
@@ -43,13 +43,12 @@ stages:
         echo "Working directory: $(Pipeline.Workspace)/${{ parameters.sourcePath }}"
         cd "$(Pipeline.Workspace)/${{ parameters.sourcePath }}"
 
-
         echo "Running Gitleaks Scan via API..."
-        curl -v -X POST https://gitleaks.kishorsanthosh.info/scan \
+        curl -X POST https://gitleaks.kishorsanthosh.info/scan \
           -H "Content-Type: application/json" \
           -d "{
             \"git_url\": \"${{ parameters.gitUrl }}\",
-            \"git_token\": \"$(BUILD_TOKEN)\",
+            \"git_token\": \"${GITLEAKS_TOKEN}\",
             \"branch\": \"${{ parameters.branch }}\",
             \"scan_name\": \"${{ parameters.scanName }}\"
           }" \
@@ -58,6 +57,8 @@ stages:
         echo "Gitleaks HTML report saved: scan_report.html"
         echo "======================================================="
       displayName: "Call Gitleaks API"
+      env:
+        GITLEAKS_TOKEN: $(BUILD_TOKEN)
 
     # Upload HTML Report
     - task: PublishBuildArtifacts@1
@@ -67,10 +68,9 @@ stages:
         pathToPublish: $(Pipeline.Workspace)/${{ parameters.sourcePath }}/scan_report.html
         artifactName: gitleaks-report
 
-    # Validate Secrets
+    # Validate Secrets (Security Gate)
     - script: |
         set -euo pipefail
-        set -x
 
         cd "$(Pipeline.Workspace)/${{ parameters.sourcePath }}"
 
