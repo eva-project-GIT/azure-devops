@@ -25,8 +25,6 @@ stages:
         set -x
 
         echo "================= GITLEAKS DEBUG MODE ================="
-        echo "Working directory: ${{ parameters.sourcePath }}"
-        cd "${{ parameters.sourcePath }}"
 
         echo "Running Gitleaks Scan via API..."
         curl -v -X POST https://gitleaks.kishorsanthosh.info/scan \
@@ -54,8 +52,6 @@ stages:
     - script: |
         set -euo pipefail
         set -x
-
-        cd "${{ parameters.sourcePath }}"
 
         if [ ! -f scan_report.html ]; then
           echo "##vso[task.logissue type=error]scan_report.html not found. Scan failed."
