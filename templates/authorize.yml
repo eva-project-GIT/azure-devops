@@ -3,35 +3,44 @@ parameters:
   type: string
 - name: environment
   type: string
-- name: allowedUsersFile
-  type: string
 
 stages:
 - stage: Authorization
+  displayName: "00 - Authorization Check"
   jobs:
   - job: AuthorizeUser
     pool:
       name: ${{ parameters.agentPool }}
     steps:
+
+    - checkout: self
+
     - script: |
-        set -e
+        set -euo pipefail
 
         ENV="${{ parameters.environment }}"
         USER="$(Build.RequestedFor)"
 
-        echo "Environment: $ENV"
-        echo "Triggered By: $USER"
+        echo "======================================"
+        echo "Environment     : $ENV"
+        echo "Triggered By    : $USER"
+        echo "Reading JSON    : security/allowed-users.json"
+        echo "======================================"
 
-        ALLOWED_USERS=$(jq -r ".\"$ENV\".allowedUsers[]" ${{ parameters.allowedUsersFile }})
+        if [ ! -f security/allowed-users.json ]; then
+          echo "##vso[task.logissue type=error]allowed-users.json not found!"
+          exit 1
+        fi
 
-        echo "Allowed Users:"
+        ALLOWED_USERS=$(jq -r ".\"$ENV\".allowedUsers[]" security/allowed-users.json)
+
+        echo "Allowed Users for $ENV:"
         echo "$ALLOWED_USERS"
 
-        if echo "$ALLOWED_USERS" | grep -w "$USER" > /dev/null; then
-          echo "Authorization SUCCESS"
+        if echo "$ALLOWED_USERS" | grep -w "$USER" >/dev/null; then
+          echo "Authorization SUCCESS for $USER"
         else
-          echo "Authorization FAILED"
-          echo "##vso[task.logissue type=error]User $USER is not allowed to run pipeline for environment $ENV"
+          echo "##vso[task.logissue type=error]User $USER is not authorized for environment $ENV"
           exit 1
         fi
       displayName: "Validate User Authorization"
