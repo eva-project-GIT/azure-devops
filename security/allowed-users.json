@@ -1,0 +1,6 @@
+{
+  "dev": ["Santhosh291903", "admin"],
+  "prod": ["admin", "securitylead"],
+  "pre-prod": ["admin", "releaselead"],
+  "ProjDev": ["Santhosh291903", "dev2", "dev3"]
+}
