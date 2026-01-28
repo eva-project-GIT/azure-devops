@@ -5,9 +5,16 @@ parameters:
 - name: environment
   type: string
   default: main
+- name: sourceBranch
+  type: string
 
 stages:
 - template: templates/authorize.yml
   parameters:
     agentPool: Builder
     environment: ${{ parameters.environment }}
+
+- template: templates/source-checkout.yml
+  parameters:
+    agentPool: ${{ parameters.agentPool }}
+    sourceBranch: ${{ parameters.sourceBranch }}
