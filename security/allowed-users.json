@@ -1,6 +1,6 @@
 {
   "main": {
-    "allowedUsers": ["Santhosh291903", "admin"],
+    "allowedUsers": ["santhoshprabhakaran03", "admin"],
     "server_version": "1.0.3"
   },
   "prod": {
