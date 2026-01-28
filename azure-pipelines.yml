@@ -23,6 +23,8 @@ stages:
   parameters:
     agentPool: Builder
     gitUrl: https://santhoshprabhakaran03@dev.azure.com/santhoshprabhakaran03/Santhosh/_git/React
+    scanName: "Azure DevOps Private Repo Scan"
     branch: ${{ parameters.sourceBranch }}
     scanName: "Azure DevOps Private Repo Scan"
     sourcePath: source-code
+    sourceRepo: git://Santhosh/React@${{ parameters.sourceBranch }}
