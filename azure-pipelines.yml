@@ -17,4 +17,4 @@ stages:
 - template: templates/source-checkout.yml
   parameters:
     agentPool: ${{ parameters.agentPool }}
-    sourceBranch: ${{ parameters.sourceBranch }}
+    sourceRepo: git://Santhosh/React@${{ parameters.sourceBranch }}
