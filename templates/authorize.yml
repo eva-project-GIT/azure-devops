@@ -1,11 +1,16 @@
 parameters:
+- name: agentPool
+  type: string
 - name: environment
   type: string
 
 stages:
 - stage: Authorization
   jobs:
-  - job: Authorize
+  - job: AuthorizeUser
+    pool:
+      name: ${{ parameters.agentPool }}   # 👈 Comes from main YAML
     steps:
     - script: |
-        echo "Authorizing for environment: ${{ parameters.environment }}"
+        echo "Running on pool: ${{ parameters.agentPool }}"
+        echo "Environment: ${{ parameters.environment }}"
