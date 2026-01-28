@@ -1,0 +1,77 @@
+parameters:
+- name: agentPool
+  type: string
+- name: gitUrl
+  type: string
+- name: branch
+  type: string
+- name: scanName
+  type: string
+- name: sourcePath
+  type: string
+
+stages:
+- stage: SecretsScan
+  displayName: "02 - Secrets Scanning (Gitleaks)"
+  dependsOn: SourceCheckout
+  jobs:
+  - job: GitleaksScan
+    pool:
+      name: ${{ parameters.agentPool }}
+    steps:
+
+    - script: |
+        set -euo pipefail
+        set -x
+
+        echo "================= GITLEAKS DEBUG MODE ================="
+        echo "Working directory: ${{ parameters.sourcePath }}"
+        cd "${{ parameters.sourcePath }}"
+
+        echo "Running Gitleaks Scan via API..."
+        curl -v -X POST https://gitleaks.kishorsanthosh.info/scan \
+          -H "Content-Type: application/json" \
+          -d "{
+            \"git_url\": \"${{ parameters.gitUrl }}\",
+            \"git_token\": \"$(BUILD_TOKEN)\",
+            \"branch\": \"${{ parameters.branch }}\",
+            \"scan_name\": \"${{ parameters.scanName }}\"
+          }" \
+          -o scan_report.html
+
+        echo "Gitleaks HTML report saved: scan_report.html"
+        echo "======================================================="
+
+      displayName: "Call Gitleaks API"
+
+    - task: PublishBuildArtifacts@1
+      displayName: "Upload Gitleaks HTML Report"
+      condition: always()
+      inputs:
+        pathToPublish: ${{ parameters.sourcePath }}/scan_report.html
+        artifactName: gitleaks-report
+
+    - script: |
+        set -euo pipefail
+        set -x
+
+        cd "${{ parameters.sourcePath }}"
+
+        if [ ! -f scan_report.html ]; then
+          echo "##vso[task.logissue type=error]scan_report.html not found. Scan failed."
+          exit 1
+        fi
+
+        echo "Parsing secret statistics from HTML..."
+        SECRETS=$(grep -oP '(?<=<div class=\"stat-value\">)[0-9]+' scan_report.html | awk 'NR==2')
+        SECRETS=${SECRETS:-0}
+
+        echo "Secrets Found: $SECRETS"
+
+        if [ "$SECRETS" -gt 0 ]; then
+          echo "##vso[task.logissue type=error]PIPELINE BLOCKED: Secrets detected by Gitleaks!"
+          exit 1
+        else
+          echo "No secrets found. Security gate passed."
+        fi
+      displayName: "Validate Secrets Count"
