@@ -12,7 +12,6 @@ parameters:
 - name: sourcePath
   type: string
 
-
 stages:
 - stage: SecretsScan
   displayName: "02 - Secrets Scanning (Gitleaks)"
@@ -32,6 +31,37 @@ stages:
     - checkout: ${{ parameters.sourceRepo }}
       path: ${{ parameters.sourcePath }}
       displayName: "Checkout React Source Code"
+
+    # Validate all required variables and parameters
+    - script: |
+        set -euo pipefail
+
+        echo "Validating required inputs..."
+
+        check_var () {
+          local name="$1"
+          local value="$2"
+
+          if [ -z "$value" ]; then
+            echo "##vso[task.logissue type=error]Variable '$name' is EMPTY or NOT SET"
+            exit 1
+          else
+            echo "Variable '$name' is set."
+          fi
+        }
+
+        check_var "agentPool"   "${{ parameters.agentPool }}"
+        check_var "gitUrl"      "${{ parameters.gitUrl }}"
+        check_var "branch"      "${{ parameters.branch }}"
+        check_var "scanName"    "${{ parameters.scanName }}"
+        check_var "sourceRepo"  "${{ parameters.sourceRepo }}"
+        check_var "sourcePath"  "${{ parameters.sourcePath }}"
+        check_var "BUILD_TOKEN" "$GITLEAKS_TOKEN"
+
+        echo "All required variables are present."
+      displayName: "Validate Input Variables"
+      env:
+        GITLEAKS_TOKEN: $(BUILD_TOKEN)
 
     # Call Gitleaks API
     - script: |
