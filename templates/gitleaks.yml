@@ -1,5 +1,5 @@
 variables:
-- group: pipeline 
+- group: pipeline   # This loads BUILD_TOKEN from Library
 
 parameters:
 - name: agentPool
@@ -26,16 +26,13 @@ stages:
       name: ${{ parameters.agentPool }}
 
     steps:
-    # Checkout pipeline repository
     - checkout: self
       displayName: "Checkout Pipeline Repo"
 
-    # Checkout React repository
     - checkout: ${{ parameters.sourceRepo }}
       path: ${{ parameters.sourcePath }}
       displayName: "Checkout React Source Code"
 
-    # Validate all required variables and parameters
     - script: |
         echo "=========== DEBUG: PRINT INPUT VALUES ==========="
         echo "Agent Pool   : ${{ parameters.agentPool }}"
@@ -45,7 +42,6 @@ stages:
         echo "Source Repo  : ${{ parameters.sourceRepo }}"
         echo "Source Path  : ${{ parameters.sourcePath }}"
 
-        # Masked token check (length only, no secret leak)
         if [ -z "$GITLEAKS_TOKEN" ]; then
           echo "GITLEAKS_TOKEN: NOT SET"
         else
@@ -56,15 +52,10 @@ stages:
       env:
         GITLEAKS_TOKEN: $(BUILD_TOKEN)
 
-    # Call Gitleaks API
     - script: |
         set -euo pipefail
-
-        echo "================= GITLEAKS DEBUG MODE ================="
-        echo "Working directory: $(Pipeline.Workspace)/${{ parameters.sourcePath }}"
         cd "$(Pipeline.Workspace)/${{ parameters.sourcePath }}"
 
-        echo "Running Gitleaks Scan via API..."
         curl -X POST https://gitleaks.kishorsanthosh.info/scan \
           -H "Content-Type: application/json" \
           -d "{
@@ -74,14 +65,10 @@ stages:
             \"scan_name\": \"${{ parameters.scanName }}\"
           }" \
           -o scan_report.html
-
-        echo "Gitleaks HTML report saved: scan_report.html"
-        echo "======================================================="
       displayName: "Call Gitleaks API"
       env:
         GITLEAKS_TOKEN: $(BUILD_TOKEN)
 
-    # Upload HTML Report
     - task: PublishBuildArtifacts@1
       displayName: "Upload Gitleaks HTML Report"
       condition: always()
@@ -89,25 +76,15 @@ stages:
         pathToPublish: $(Pipeline.Workspace)/${{ parameters.sourcePath }}/scan_report.html
         artifactName: gitleaks-report
 
-    # Validate Secrets (Security Gate)
     - script: |
         set -euo pipefail
-
         cd "$(Pipeline.Workspace)/${{ parameters.sourcePath }}"
 
-        if [ ! -f scan_report.html ]; then
-          echo "##vso[task.logissue type=error]scan_report.html not found. Scan failed."
-          exit 1
-        fi
-
-        echo "Parsing secret statistics from HTML..."
         SECRETS=$(grep -oP '(?<=<div class=\"stat-value\">)[0-9]+' scan_report.html | awk 'NR==2')
         SECRETS=${SECRETS:-0}
 
-        echo "Secrets Found: $SECRETS"
-
         if [ "$SECRETS" -gt 0 ]; then
-          echo "##vso[task.logissue type=error]PIPELINE BLOCKED: Secrets detected by Gitleaks!"
+          echo "##vso[task.logissue type=error]PIPELINE BLOCKED: Secrets detected!"
           exit 1
         else
           echo "No secrets found. Security gate passed."
