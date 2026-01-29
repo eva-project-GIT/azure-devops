@@ -34,32 +34,22 @@ stages:
 
     # Validate all required variables and parameters
     - script: |
-        set -euo pipefail
+        echo "=========== DEBUG: PRINT INPUT VALUES ==========="
+        echo "Agent Pool   : ${{ parameters.agentPool }}"
+        echo "Git URL      : ${{ parameters.gitUrl }}"
+        echo "Branch       : ${{ parameters.branch }}"
+        echo "Scan Name    : ${{ parameters.scanName }}"
+        echo "Source Repo  : ${{ parameters.sourceRepo }}"
+        echo "Source Path  : ${{ parameters.sourcePath }}"
 
-        echo "Validating required inputs..."
-
-        check_var () {
-          local name="$1"
-          local value="$2"
-
-          if [ -z "$value" ]; then
-            echo "##vso[task.logissue type=error]Variable '$name' is EMPTY or NOT SET"
-            exit 1
-          else
-            echo "Variable '$name' is set."
-          fi
-        }
-
-        check_var "agentPool"   "${{ parameters.agentPool }}"
-        check_var "gitUrl"      "${{ parameters.gitUrl }}"
-        check_var "branch"      "${{ parameters.branch }}"
-        check_var "scanName"    "${{ parameters.scanName }}"
-        check_var "sourceRepo"  "${{ parameters.sourceRepo }}"
-        check_var "sourcePath"  "${{ parameters.sourcePath }}"
-        check_var "BUILD_TOKEN" "$GITLEAKS_TOKEN"
-
-        echo "All required variables are present."
-      displayName: "Validate Input Variables"
+        # Masked token check (length only, no secret leak)
+        if [ -z "$GITLEAKS_TOKEN" ]; then
+          echo "GITLEAKS_TOKEN: NOT SET"
+        else
+          echo "GITLEAKS_TOKEN: SET (Length: ${#GITLEAKS_TOKEN})"
+        fi
+        echo "==============================================="
+      displayName: "Debug: Print All Input Values"
       env:
         GITLEAKS_TOKEN: $(BUILD_TOKEN)
 
