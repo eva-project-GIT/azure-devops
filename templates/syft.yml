@@ -9,7 +9,7 @@ parameters:
 stages:
 - stage: SBOM_Scan
   displayName: "03 - SBOM & Dependency Scan (Syft + Grype)"
-  dependsOn: Gitleaks_Scan   # must match your gitleaks stage name
+  dependsOn: SecretsScan   # must match your gitleaks stage name
 
   jobs:
   - job: SBOM_Vulnerability_Scan
