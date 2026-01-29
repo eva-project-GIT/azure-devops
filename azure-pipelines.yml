@@ -8,6 +8,9 @@ parameters:
 - name: sourceBranch
   type: string
 
+variables:
+- group: pipeline 
+
 stages:
 - template: templates/authorize.yml
   parameters:
