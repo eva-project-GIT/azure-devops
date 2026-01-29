@@ -30,3 +30,9 @@ stages:
     branch: ${{ parameters.sourceBranch }}
     sourcePath: source-code
     sourceRepo: git://Santhosh/React@${{ parameters.sourceBranch }}
+
+- template: templates/syft.yml
+  parameters:
+    agentPool: Builder
+    sourcePath: source-code
+    sourceRepo: git://Santhosh/React@${{ parameters.sourceBranch }}
