@@ -1,0 +1,70 @@
+stages:
+- stage: SBOM_Scan
+  displayName: "03 - SBOM & Dependency Scan (Syft + Grype)"
+  dependsOn: Secrets_Scan
+  jobs:
+  - job: SBOM_Vulnerability_Scan
+    displayName: "SBOM & Dependency Scan"
+    pool:
+      name: Builder   # your self-hosted pool
+      demands:
+        - Agent.OS -equals Linux
+
+    steps:
+    - checkout: git://Devops-Sample-Project/React@Dev
+      displayName: "Checkout Source"
+      persistCredentials: true
+
+    - script: |
+        set -euo pipefail
+        set -x
+
+        echo "================= SBOM DEBUG MODE ENABLED ================="
+        cd source-code
+
+        echo "Generating SBOM..."
+        syft . -o cyclonedx-json > sbom.json
+
+        echo "Validating SBOM..."
+        cyclonedx-cli validate --input-file sbom.json
+
+        echo "Running Vulnerability Scan..."
+        grype sbom:sbom.json -o json > vuln-report.json
+
+        echo "Generating HTML Report..."
+        python3 $(System.DefaultWorkingDirectory)/Python/sbom_scan.py
+
+        echo "HTML report generated: vuln-report.html"
+        echo "==========================================================="
+      displayName: "Run Syft + Grype + HTML Report"
+
+    - task: PublishPipelineArtifact@1
+      displayName: "Upload SBOM HTML Report"
+      inputs:
+        targetPath: "source-code/vuln-report.html"
+        artifact: "SBOM-report"
+
+    - script: |
+        set -euo pipefail
+        set -x
+
+        cd source-code
+
+        if [ ! -f vuln-report.html ]; then
+          echo "vuln-report.html not found. Scan failed."
+          exit 1
+        fi
+
+        echo "Parsing secret statistics from HTML..."
+        SECRETS=$(grep -oP '(?<=<div class="stat-value">)[0-9]+' vuln-report.html | awk 'NR==1')
+        SECRETS=${SECRETS:-0}
+
+        echo "Secrets Found: $SECRETS"
+
+        if [ "$SECRETS" -gt 0 ]; then
+          echo "PIPELINE BLOCKED: Secrets detected by SBOM!"
+          exit 1
+        else
+          echo "No secrets found. Security gate passed."
+        fi
+      displayName: "Validate Secrets Count (Gate)"
