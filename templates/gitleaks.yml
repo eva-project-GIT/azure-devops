@@ -1,3 +1,6 @@
+variables:
+- group: pipeline 
+
 parameters:
 - name: agentPool
   type: string
