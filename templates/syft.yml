@@ -6,18 +6,16 @@ parameters:
 - name: sourcePath
   type: string
 
-
 stages:
 - stage: SBOM_Scan
   displayName: "03 - SBOM & Dependency Scan (Syft + Grype)"
-  dependsOn: Secrets_Scan
+  dependsOn: Gitleaks_Scan   # must match your gitleaks stage name
 
   jobs:
   - job: SBOM_Vulnerability_Scan
     displayName: "SBOM & Dependency Scan"
     pool:
-      name: ${{ parameters.agentPool }}  
-
+      name: ${{ parameters.agentPool }}
 
     steps:
     - checkout: ${{ parameters.sourceRepo }}
@@ -50,14 +48,14 @@ stages:
     - task: PublishPipelineArtifact@1
       displayName: "Upload SBOM HTML Report"
       inputs:
-        targetPath: $(Pipeline.Workspace)/${{ parameters.sourcePath }}/vuln-report.html
+        targetPath: "$(Pipeline.Workspace)/${{ parameters.sourcePath }}/vuln-report.html"
         artifact: "SBOM-report"
 
     - script: |
         set -euo pipefail
         set -x
 
-       cd "$(Pipeline.Workspace)/${{ parameters.sourcePath }}"
+        cd "$(Pipeline.Workspace)/${{ parameters.sourcePath }}"
 
         if [ ! -f vuln-report.html ]; then
           echo "vuln-report.html not found. Scan failed."
