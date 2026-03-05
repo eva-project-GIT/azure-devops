@@ -9,7 +9,7 @@ parameters:
 stages:
 - stage: SBOM_Scan
   displayName: "03 - SBOM & Dependency Scan (Syft + Grype)"
-  dependsOn: SecretsScan   # must match your gitleaks stage name
+  dependsOn: SecretsScan
 
   jobs:
   - job: SBOM_Vulnerability_Scan
@@ -18,15 +18,30 @@ stages:
       name: ${{ parameters.agentPool }}
 
     steps:
+
+    # Checkout DevOps Repo (contains security scripts)
+    - checkout: self
+      path: devops
+      displayName: "Checkout DevOps Repository"
+
+    # Checkout React Repo (application code)
     - checkout: ${{ parameters.sourceRepo }}
       path: ${{ parameters.sourcePath }}
       displayName: "Checkout React Source Code"
 
+    # Debug workspace (optional but helpful)
+    - script: |
+        echo "Workspace Structure"
+        ls -R $(Pipeline.Workspace)
+      displayName: "Debug Workspace"
+
+    # SBOM + Vulnerability Scan
     - script: |
         set -euo pipefail
         set -x
 
         echo "================= SBOM DEBUG MODE ENABLED ================="
+
         cd "$(Pipeline.Workspace)/${{ parameters.sourcePath }}"
 
         echo "Generating SBOM..."
@@ -39,20 +54,21 @@ stages:
         grype sbom:sbom.json -o json > vuln-report.json
 
         echo "Generating HTML Report..."
-        # python3 $(Build.SourcesDirectory)/security/Python/sbom_scan.py
-        python3 $(Build.SourcesDirectory)/security/Python/sbom_scan.py
 
+        python3 "$(Pipeline.Workspace)/devops/security/Python/sbom_scan.py"
 
         echo "HTML report generated: vuln-report.html"
         echo "==========================================================="
       displayName: "Run Syft + Grype + HTML Report"
 
+    # Publish HTML Report
     - task: PublishPipelineArtifact@1
       displayName: "Upload SBOM HTML Report"
       inputs:
         targetPath: "$(Pipeline.Workspace)/${{ parameters.sourcePath }}/vuln-report.html"
         artifact: "SBOM-report"
 
+    # Security Gate
     - script: |
         set -euo pipefail
         set -x
@@ -64,16 +80,17 @@ stages:
           exit 1
         fi
 
-        echo "Parsing secret statistics from HTML..."
+        echo "Parsing vulnerability statistics..."
+
         SECRETS=$(grep -oP '(?<=<div class="stat-value">)[0-9]+' vuln-report.html | awk 'NR==1')
         SECRETS=${SECRETS:-0}
 
         echo "Secrets Found: $SECRETS"
 
         if [ "$SECRETS" -gt 0 ]; then
-          echo "PIPELINE BLOCKED: Secrets detected by SBOM!"
+          echo "PIPELINE BLOCKED: Vulnerabilities detected!"
           exit 1
         else
-          echo "No secrets found. Security gate passed."
+          echo "No vulnerabilities found. Security gate passed."
         fi
-      displayName: "Validate Secrets Count (Gate)"
+      displayName: "Security Gate Validation"
