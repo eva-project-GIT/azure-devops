@@ -39,7 +39,8 @@ stages:
         grype sbom:sbom.json -o json > vuln-report.json
 
         echo "Generating HTML Report..."
-        python3 $(System.DefaultWorkingDirectory)/security/Python/sbom_scan.py
+        # python3 $(System.DefaultWorkingDirectory)/security/Python/sbom_scan.py
+        python3 security/Python/sbom_scan.py
 
         echo "HTML report generated: vuln-report.html"
         echo "==========================================================="
