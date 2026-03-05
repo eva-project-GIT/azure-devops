@@ -1,38 +1,44 @@
 trigger: none
 
 parameters:
-
 - name: environment
   type: string
   default: dev
+
 - name: sourceBranch
   type: string
+  default: main
 
 variables:
-- group: pipeline 
+- group: pipeline
 
 stages:
+
+# Authorize Stage
 - template: templates/authorize.yml
   parameters:
-    agentPool: Builder
+    agentPool: Default
     environment: ${{ parameters.environment }}
 
+# Source Checkout Stage
 - template: templates/source-checkout.yml
   parameters:
-    agentPool: Builder
+    agentPool: Default
     sourceRepo: git://Santhosh/React@${{ parameters.sourceBranch }}
 
+# Gitleaks Scan Stage
 - template: templates/gitleaks.yml
   parameters:
-    agentPool: Builder
+    agentPool: Default
     gitUrl: https://santhoshprabhakaran03@dev.azure.com/santhoshprabhakaran03/Santhosh/_git/React
     scanName: "Azure DevOps Private Repo Scan"
     branch: ${{ parameters.sourceBranch }}
     sourcePath: source-code
     sourceRepo: git://Santhosh/React@${{ parameters.sourceBranch }}
 
+# Syft SBOM Scan Stage
 - template: templates/syft.yml
   parameters:
-    agentPool: Builder
+    agentPool: Default
     sourcePath: source-code
     sourceRepo: git://Santhosh/React@${{ parameters.sourceBranch }}
