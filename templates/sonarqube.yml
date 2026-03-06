@@ -12,7 +12,7 @@ parameters:
 
 stages:
 - stage: SonarQube_Scan
-  displayName: "02 - SonarQube Code Analysis"
+  displayName: "04 - SonarQube Code Analysis"
 
   jobs:
   - job: SonarQube
