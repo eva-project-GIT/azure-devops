@@ -22,7 +22,7 @@ parameters:
 
 stages:
 - stage: Docker_Build_Scan_Deploy
-  displayName: "Docker Build, Scan and Deploy"
+  displayName: "06 - Docker Build, Scan and Deploy"
 
   jobs:
   - job: Docker
