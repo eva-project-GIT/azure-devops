@@ -58,7 +58,7 @@ stages:
     - script: |
         set -e
 
-        cd ${{ parameters.sourcePath }}
+        cd $(Build.SourcesDirectory)
 
         PROJECT_KEY=$(grep "^sonar.projectKey=" sonar-project.properties | cut -d'=' -f2)
 
