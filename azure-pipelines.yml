@@ -42,3 +42,13 @@ stages:
     agentPool: Default
     sourcePath: source-code
     sourceRepo: git://Santhosh/React@${{ parameters.sourceBranch }}
+
+# SAST (SonarQube)
+
+- template: templates/sonarqube.yml
+  parameters:
+    agentPool: Default
+    sourcePath: source-code
+    sourceRepo: git://Santhosh/React@${{ parameters.sourceBranch }}
+    sonar_host_url: $(SONAR_HOST_URL)
+    sonar_token: $(SONAR_TOKEN)
