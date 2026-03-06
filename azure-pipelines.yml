@@ -52,3 +52,12 @@ stages:
     sourceRepo: git://Santhosh/React@${{ parameters.sourceBranch }}
     sonar_host_url: $(SONAR_HOST_URL)
     sonar_token: $(SONAR_TOKEN)
+
+# Unit Testing
+
+- template: templates/unittesting.yml
+  parameters:
+    agentPool: Default
+    sourcePath: source-code
+    run_command: "test -- --watchAll=false"
+    framework: "node"
