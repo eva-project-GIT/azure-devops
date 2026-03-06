@@ -76,3 +76,13 @@ stages:
     docker_port_from: 3000
     docker_user_name: $(Docker_User)
     docker_password: $(Docker_Password)
+
+
+# Docker Build & Trivy Scan
+
+- template: templates/owasp.yml
+  parameters:
+    agentPool: Default
+    sourcePath: source-code
+    path: source-code
+    Base_URL: https://portal.kishorsanthosh.info
