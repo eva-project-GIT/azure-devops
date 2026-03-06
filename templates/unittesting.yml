@@ -49,7 +49,7 @@ stages:
 
           node)
             echo "Running Node.js unit tests"
-            npm install
+            npm ci
             npm run ${{ parameters.run_command }}
             ;;
 
