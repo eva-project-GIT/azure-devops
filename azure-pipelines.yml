@@ -70,6 +70,7 @@ stages:
   parameters:
     agentPool: Default
     sourcePath: source-code
+    sourceRepo: git://Santhosh/React@${{ parameters.sourceBranch }}
     docker_image: santhosh192903/portal
     docker_port_to: 3010
     docker_port_from: 3000
