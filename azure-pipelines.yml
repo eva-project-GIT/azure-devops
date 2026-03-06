@@ -59,6 +59,7 @@ stages:
   parameters:
     agentPool: Default
     sourcePath: source-code
+    sourceRepo: git://Santhosh/React@${{ parameters.sourceBranch }}
     run_command: "test -- --watchAll=false"
     framework: "node"
 
