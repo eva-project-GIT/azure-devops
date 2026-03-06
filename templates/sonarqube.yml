@@ -60,6 +60,8 @@ stages:
 
         cd $(Build.SourcesDirectory)
 
+        echo "Reading Project Key..."
+
         PROJECT_KEY=$(grep "^sonar.projectKey=" sonar-project.properties | cut -d'=' -f2)
 
         echo "Project Key: $PROJECT_KEY"
@@ -67,6 +69,7 @@ stages:
         API_URL="${{ parameters.sonar_host_url }}/api/measures/component?component=${PROJECT_KEY}&metricKeys=bugs,vulnerabilities,coverage"
 
         echo "Calling SonarQube API..."
+
         RESPONSE=$(curl -s -u "${{ parameters.sonar_token }}:" "$API_URL")
 
         echo "Raw Response:"
@@ -82,7 +85,7 @@ stages:
         echo "Coverage       : $COVERAGE %"
         echo "====================================================="
 
-        if [ "$BUGS" -gt 0 ] || [ "$VULNS" -gt 0 ] || [ "$COVERAGE" -gt 0 ]; then
+        if [ "$BUGS" -gt 0 ] || [ "$VULNS" -gt 0 ]; then
           echo "❌ Quality Gate Failed"
           exit 1
         else
