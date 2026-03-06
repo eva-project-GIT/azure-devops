@@ -28,15 +28,22 @@ stages:
 
     steps:
 
-    # Checkout repository dynamically
+    # Checkout repository
     - checkout: ${{ parameters.sourceRepo }}
       path: ${{ parameters.sourcePath }}
 
+    # Debug workspace
+    - script: |
+        echo "Pipeline Workspace:"
+        ls -la $(Pipeline.Workspace)
+      displayName: "Debug Workspace"
+
+    # Run unit tests
     - script: |
         set -e
         set -x
 
-        cd $(Build.SourcesDirectory)/${{ parameters.sourcePath }}
+        cd $(Pipeline.Workspace)/${{ parameters.sourcePath }}
 
         case "${{ parameters.framework }}" in
 
