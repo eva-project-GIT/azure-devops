@@ -17,7 +17,7 @@ parameters:
 
 stages:
 - stage: Unit_Testing
-  displayName: "Unit Testing Stage"
+  displayName: "05 - Unit Testing Stage"
 
   jobs:
   - job: Run_Unit_Tests
