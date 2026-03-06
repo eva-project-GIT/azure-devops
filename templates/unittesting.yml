@@ -28,7 +28,7 @@ stages:
         set -e
         set -x
 
-        cd ${{ parameters.sourcePath }}
+        cd $(Build.SourcesDirectory)/${{ parameters.sourcePath }}
 
         case "${{ parameters.framework }}" in
 
