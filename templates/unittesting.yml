@@ -1,0 +1,78 @@
+parameters:
+- name: agentPool
+  type: string
+
+- name: sourcePath
+  type: string
+
+- name: run_command
+  type: string
+
+- name: framework
+  type: string
+
+stages:
+- stage: Unit_Testing
+  displayName: "Unit Testing Stage"
+
+  jobs:
+  - job: Run_Unit_Tests
+    displayName: "Run Unit Tests"
+    pool:
+      name: ${{ parameters.agentPool }}
+
+    steps:
+    - checkout: self
+
+    - script: |
+        set -e
+        set -x
+
+        cd ${{ parameters.sourcePath }}
+
+        case "${{ parameters.framework }}" in
+
+          node)
+            echo "Running Node.js unit tests"
+            npm install
+            npm run ${{ parameters.run_command }}
+            ;;
+
+          python)
+            echo "Running Python unit tests"
+            python -m pip install --upgrade pip
+            pip install -r requirements.txt || true
+            pytest || python -m unittest
+            ;;
+
+          java)
+            echo "Running Java unit tests"
+            if [ -f "pom.xml" ]; then
+              mvn test
+            elif [ -f "build.gradle" ]; then
+              ./gradlew test
+            else
+              echo "No Maven/Gradle file found"
+              exit 1
+            fi
+            ;;
+
+          dotnet)
+            echo "Running .NET unit tests"
+            dotnet restore
+            dotnet test
+            ;;
+
+          generic)
+            echo "Running custom test command"
+            ${{ parameters.run_command }}
+            ;;
+
+          *)
+            echo "Unsupported framework: ${{ parameters.framework }}"
+            exit 1
+            ;;
+
+        esac
+
+      displayName: "Execute Unit Tests"
