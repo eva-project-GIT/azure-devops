@@ -29,9 +29,9 @@ stages:
         set -x
 
         echo "================= SONARQUBE DEBUG MODE ================="
-        echo "Working directory: ${{ parameters.sourcePath }}"
+        echo "Build Source Directory: $(Build.SourcesDirectory)"
 
-        cd ${{ parameters.sourcePath }}
+        cd $(Build.SourcesDirectory)
 
         export SONAR_USER_HOME="/tmp/.sonar"
 
