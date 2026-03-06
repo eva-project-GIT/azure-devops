@@ -1,0 +1,129 @@
+parameters:
+- name: agentPool
+  type: string
+
+- name: sourcePath
+  type: string
+
+- name: docker_image
+  type: string
+
+- name: docker_port_to
+  type: string
+
+- name: docker_port_from
+  type: string
+
+- name: docker_user_name
+  type: string
+
+- name: docker_password
+  type: string
+
+stages:
+- stage: Docker_Build_Scan_Deploy
+  displayName: "Docker Build, Scan and Deploy"
+
+  jobs:
+  - job: Docker
+    displayName: "Docker Pipeline"
+    pool:
+      name: ${{ parameters.agentPool }}
+
+    steps:
+
+    - checkout: self
+
+    # -----------------------------
+    # Check Dockerfile Security
+    # -----------------------------
+    - script: |
+        set -e
+        set -x
+
+        cd ${{ parameters.sourcePath }}
+
+        echo "Scanning Dockerfile with Trivy..."
+        trivy config Dockerfile --severity MEDIUM,HIGH,CRITICAL --exit-code 1
+      displayName: "Check Dockerfile Security"
+
+    # -----------------------------
+    # Build Docker Image
+    # -----------------------------
+    - script: |
+        set -e
+        set -x
+
+        cd ${{ parameters.sourcePath }}
+
+        TAG=$(date +"%d-%m-%Y-%H-%M-%S")
+        echo "##vso[task.setvariable variable=IMAGE_TAG]$TAG"
+
+        docker build -t ${{ parameters.docker_image }}:$TAG .
+      displayName: "Build Docker Image"
+
+    # -----------------------------
+    # Scan Docker Image
+    # -----------------------------
+    - script: |
+        set -e
+        set -x
+
+        echo "Running Trivy vulnerability scan"
+        trivy image ${{ parameters.docker_image }}:$(IMAGE_TAG)
+
+        echo "Generating SBOM"
+        trivy image --scanners vuln --format cyclonedx -o sbom.json ${{ parameters.docker_image }}:$(IMAGE_TAG)
+
+        echo "Scanning SBOM with Grype"
+        grype sbom:sbom.json -o json > vuln-report.json
+      displayName: "Scan Image (Trivy + SBOM + Grype)"
+
+    # -----------------------------
+    # Publish Vulnerability Report
+    # -----------------------------
+    - task: PublishBuildArtifacts@1
+      inputs:
+        pathToPublish: vuln-report.json
+        artifactName: SBOM-report
+      displayName: "Upload SBOM & Vulnerability Report"
+
+    # -----------------------------
+    # Docker Login
+    # -----------------------------
+    - script: |
+        echo "${{ parameters.docker_password }}" | docker login -u "${{ parameters.docker_user_name }}" --password-stdin
+      displayName: "Docker Login"
+
+    # -----------------------------
+    # Push Docker Image
+    # -----------------------------
+    - script: |
+        docker push ${{ parameters.docker_image }}:$(IMAGE_TAG)
+      displayName: "Push Docker Image"
+
+    # -----------------------------
+    # Stop Old Container
+    # -----------------------------
+    - script: |
+        IMAGE_NAME="${{ parameters.docker_image }}"
+        CONTAINER_NAME=$(basename "$IMAGE_NAME")
+
+        echo "Container Name: $CONTAINER_NAME"
+
+        docker stop $CONTAINER_NAME || true
+        docker rm $CONTAINER_NAME || true
+      displayName: "Stop Old Container"
+
+    # -----------------------------
+    # Run New Container
+    # -----------------------------
+    - script: |
+        IMAGE_NAME="${{ parameters.docker_image }}"
+        CONTAINER_NAME=$(basename "$IMAGE_NAME")
+
+        docker run -itd \
+          --name $CONTAINER_NAME \
+          -p ${{ parameters.docker_port_to }}:${{ parameters.docker_port_from }} \
+          $IMAGE_NAME:$(IMAGE_TAG)
+      displayName: "Run New Container"
