@@ -2,6 +2,9 @@ parameters:
 - name: agentPool
   type: string
 
+- name: sourceRepo
+  type: string
+
 - name: sourcePath
   type: string
 
@@ -11,6 +14,7 @@ parameters:
 - name: framework
   type: string
 
+
 stages:
 - stage: Unit_Testing
   displayName: "Unit Testing Stage"
@@ -18,11 +22,15 @@ stages:
   jobs:
   - job: Run_Unit_Tests
     displayName: "Run Unit Tests"
+
     pool:
       name: ${{ parameters.agentPool }}
 
     steps:
-    - checkout: self
+
+    # Checkout repository dynamically
+    - checkout: ${{ parameters.sourceRepo }}
+      path: ${{ parameters.sourcePath }}
 
     - script: |
         set -e
