@@ -1,0 +1,74 @@
+parameters:
+- name: agentPool
+  type: string
+
+- name: sourcePath
+  type: string
+
+- name: path
+  type: string
+
+- name: Base_URL
+  type: string
+
+
+stages:
+- stage: OWASP_DAST_Scan
+  displayName: "06 - OWASP ZAP DAST Scan"
+
+  jobs:
+  - job: ZAP_Scan
+    displayName: "Run OWASP ZAP Baseline Scan"
+
+    pool:
+      name: ${{ parameters.agentPool }}
+
+    steps:
+
+    # Checkout repo
+    - checkout: self
+      path: ${{ parameters.sourcePath }}
+
+    # Prepare workspace
+    - script: |
+        set -e
+        cd $(Pipeline.Workspace)/${{ parameters.path }}
+
+        echo "Creating ZAP results folder"
+        mkdir -p zap-results
+        chmod 777 zap-results
+      displayName: "Prepare ZAP Workspace"
+
+
+    # Run OWASP ZAP
+    - script: |
+        set -e
+        cd $(Pipeline.Workspace)/${{ parameters.path }}
+
+        echo "Pulling ZAP Docker image..."
+        docker pull ghcr.io/zaproxy/zaproxy:stable
+
+        echo "Running ZAP Baseline Scan..."
+
+        docker run --rm \
+          -u root \
+          -v $(pwd)/zap-results:/zap/wrk \
+          --network=host \
+          ghcr.io/zaproxy/zaproxy:stable \
+          zap-baseline.py \
+          -t "${{ parameters.Base_URL }}" \
+          -r zap_report.html \
+          -J zap_report.json \
+          -l FAIL \
+          -I
+
+      displayName: "Run OWASP ZAP Scan"
+
+
+    # Publish reports
+    - task: PublishBuildArtifacts@1
+      inputs:
+        PathtoPublish: '$(Pipeline.Workspace)/${{ parameters.path }}/zap-results'
+        ArtifactName: 'zap-dast-report'
+        publishLocation: 'Container'
+      displayName: "Upload ZAP Reports"
