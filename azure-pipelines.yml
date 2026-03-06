@@ -72,5 +72,5 @@ stages:
     docker_image: santhosh192903/portal
     docker_port_to: 3010
     docker_port_from: 3000
-    docker_user_name: ${{ secrets.Docker_User }}
-    docker_password: ${{ secrets.Docker_Password }}
+    docker_user_name: $(Docker_User)
+    docker_password: $(secrets.Docker_Password)
