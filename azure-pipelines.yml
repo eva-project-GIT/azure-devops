@@ -63,14 +63,14 @@ stages:
     framework: "node"
 
 
-# # Docker Build & Trivy Scan
+# Docker Build & Trivy Scan
 
-# - template: templates/docker.yml
-#   parameters:
-#     agentPool: Default
-#     sourcePath: source-code
-#     docker_image: santhosh192903/portal
-#     docker_port_to: 3010
-#     docker_port_from: 3000
-#     docker_user_name: $(Docker_User)
-#     docker_password: $(secrets.Docker_Password)
+- template: templates/docker.yml
+  parameters:
+    agentPool: Default
+    sourcePath: source-code
+    docker_image: santhosh192903/portal
+    docker_port_to: 3010
+    docker_port_from: 3000
+    docker_user_name: $(Docker_User)
+    docker_password: $(Docker_Password)
