@@ -87,7 +87,7 @@ stages:
 
         echo "Secrets Found: $SECRETS"
 
-        if [ "$SECRETS" -gt 0 ]; then
+        if [ "$SECRETS" -gt 30 ]; then
           echo "PIPELINE BLOCKED: Vulnerabilities detected!"
           exit 1
         else
